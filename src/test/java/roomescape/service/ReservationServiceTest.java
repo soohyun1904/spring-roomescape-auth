@@ -62,12 +62,12 @@ class ReservationServiceTest {
         return themeDao.create(new ThemeRow(name, "https://test.com", "테스트용 설명입니다"));
     }
 
-    private ReservationRequestDto requestOf(String name, LocalDate date, Long timeId, Long themeId) {
-        return new ReservationRequestDto(name, date, timeId, themeId);
+    private ReservationRequestDto requestOf(LocalDate date, Long timeId, Long themeId) {
+        return new ReservationRequestDto(date, timeId, themeId);
     }
 
-    private ReservationUpdateDto updateOf(String name, LocalDate date, Long timeId, Long themeId) {
-        return new ReservationUpdateDto(name, date, timeId, themeId);
+    private ReservationUpdateDto updateOf(LocalDate date, Long timeId, Long themeId) {
+        return new ReservationUpdateDto(date, timeId, themeId);
     }
 
     @Test
@@ -84,9 +84,9 @@ class ReservationServiceTest {
         void 정상_요청이면_예약이_생성된다() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
 
-            ReservationResponseDto response = reservationService.create(request);
+            ReservationResponseDto response = reservationService.create("유저1", request);
 
             assertThat(response.id()).isNotNull();
             assertThat(response.name()).isEqualTo("유저1");
@@ -95,18 +95,18 @@ class ReservationServiceTest {
         @Test
         void 시간이_존재하지_않는다면_예외_처리한다() {
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, null, theme.id());
+            ReservationRequestDto request = requestOf(TODAY, null, theme.id());
 
-            assertThatThrownBy(() -> reservationService.create(request))
+            assertThatThrownBy(() -> reservationService.create("유저1", request))
                     .isInstanceOf(RestApiException.class);
         }
 
         @Test
         void 테마가_존재하지_않는다면_예외_처리한다() {
             TimeRow time = givenTime(14);
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), null);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), null);
 
-            assertThatThrownBy(() -> reservationService.create(request))
+            assertThatThrownBy(() -> reservationService.create("유저1", request))
                     .isInstanceOf(RestApiException.class);
         }
 
@@ -114,10 +114,10 @@ class ReservationServiceTest {
         void 테마_날짜_시간_동일한_예약이면_예외를_반환한다() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            reservationService.create("유저1", request);
 
-            assertThatThrownBy(() -> reservationService.create(request))
+            assertThatThrownBy(() -> reservationService.create("유저1", request))
                     .isInstanceOf(RestApiException.class);
         }
 
@@ -127,10 +127,10 @@ class ReservationServiceTest {
             TimeRow time2 = givenTime(15);
             ThemeRow theme = givenTheme("방탈출");
 
-            reservationService.create(requestOf("유저1", TODAY, time1.id(), theme.id()));
+            reservationService.create("유저1", requestOf(TODAY, time1.id(), theme.id()));
 
             assertThatCode(() ->
-                    reservationService.create(requestOf("유저1", TODAY, time2.id(), theme.id()))
+                    reservationService.create("유저1", requestOf(TODAY, time2.id(), theme.id()))
             ).doesNotThrowAnyException();
         }
 
@@ -139,10 +139,10 @@ class ReservationServiceTest {
             TimeRow time = givenTime(14);
             ThemeRow theme1 = givenTheme("방탈출1");
             ThemeRow theme2 = givenTheme("방탈출2");
-            reservationService.create(requestOf("유저1", TODAY, time.id(), theme1.id()));
+            reservationService.create("유저1", requestOf(TODAY, time.id(), theme1.id()));
 
             assertThatCode(() ->
-                    reservationService.create(requestOf("유저1", TODAY, time.id(), theme2.id()))
+                    reservationService.create("유저1", requestOf(TODAY, time.id(), theme2.id()))
             ).doesNotThrowAnyException();
         }
     }
@@ -155,8 +155,8 @@ class ReservationServiceTest {
         void 정상_요청이면_삭제된다() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
 
             reservationService.delete(created.id());
 
@@ -169,7 +169,7 @@ class ReservationServiceTest {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
             LocalDate pastDate = TODAY.minusDays(1);
-            ReservationRequestDto request = requestOf("유저1", pastDate, time.id(), theme.id());
+            ReservationRequestDto request = requestOf(pastDate, time.id(), theme.id());
 
             ReservationRow saved = reservationDao.create(
                     new ReservationRow(null, "유저1", pastDate, time, theme)
@@ -194,8 +194,8 @@ class ReservationServiceTest {
         void 정상_요청이면_삭제된다() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
 
             reservationService.delete(created.id(), "유저1");
 
@@ -208,7 +208,7 @@ class ReservationServiceTest {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
             LocalDate pastDate = TODAY.minusDays(1);
-            ReservationRequestDto request = requestOf("유저1", pastDate, time.id(), theme.id());
+            ReservationRequestDto request = requestOf(pastDate, time.id(), theme.id());
 
             ReservationRow saved = reservationDao.create(
                     new ReservationRow(null, "유저1", pastDate, time, theme)
@@ -228,8 +228,8 @@ class ReservationServiceTest {
         void 삭제하려는_name이_존재하지_않으면_예외() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
 
             assertThatThrownBy(() -> reservationService.delete(created.id(), "없는유저"))
                     .isInstanceOf(RestApiException.class);
@@ -244,9 +244,9 @@ class ReservationServiceTest {
         void 시간이_존재하지_않는다면_예외_처리한다() {
             ThemeRow theme = givenTheme("방탈출");
             TimeRow time = givenTime(14);
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
-            assertThatThrownBy(() -> reservationService.update(created.id(), updateOf(created.name(), created.date(), created.timeDto().id(), NOT_EXISTS_ID)))
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
+            assertThatThrownBy(() -> reservationService.update(created.id(), created.name(), updateOf(created.date(), created.timeDto().id(), NOT_EXISTS_ID)))
                     .isInstanceOf(RestApiException.class);
         }
 
@@ -254,10 +254,10 @@ class ReservationServiceTest {
         void 테마가_존재하지_않는다면_예외_처리한다() {
             ThemeRow theme = givenTheme("방탈출");
             TimeRow time = givenTime(14);
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
 
-            assertThatThrownBy(() -> reservationService.update(created.id(), updateOf(created.name(), created.date(), NOT_EXISTS_ID, created.themeResponseDto().id())))
+            assertThatThrownBy(() -> reservationService.update(created.id(), created.name(), updateOf(created.date(), NOT_EXISTS_ID, created.themeResponseDto().id())))
                     .isInstanceOf(RestApiException.class);
         }
 
@@ -265,10 +265,10 @@ class ReservationServiceTest {
         void 예약이_존재하지_않는다면_예외_처리한다() {
             ThemeRow theme = givenTheme("방탈출");
             TimeRow time = givenTime(14);
-            ReservationRequestDto request = requestOf("유저1", TODAY, time.id(), theme.id());
-            ReservationResponseDto created = reservationService.create(request);
+            ReservationRequestDto request = requestOf(TODAY, time.id(), theme.id());
+            ReservationResponseDto created = reservationService.create("유저1", request);
 
-            assertThatThrownBy(() -> reservationService.update(NOT_EXISTS_ID, updateOf(created.name(), created.date(), created.timeDto().id(), created.themeResponseDto().id())))
+            assertThatThrownBy(() -> reservationService.update(NOT_EXISTS_ID, created.name(), updateOf(created.date(), created.timeDto().id(), created.themeResponseDto().id())))
                     .isInstanceOf(RestApiException.class);
         }
 
@@ -276,15 +276,14 @@ class ReservationServiceTest {
         void 다른_예약과_슬롯이_겹치면_예외를_반환한다() {
             TimeRow time = givenTime(14);
             ThemeRow theme = givenTheme("방탈출");
-            reservationService.create(requestOf("다른사람", TODAY.plusDays(1), time.id(), theme.id()));
+            reservationService.create("다른사람", requestOf(TODAY.plusDays(1), time.id(), theme.id()));
 
             ReservationResponseDto mine = reservationService.create(
-                    requestOf("나", TODAY, time.id(), theme.id())
+                    "나", requestOf(TODAY, time.id(), theme.id())
             );
 
             assertThatThrownBy(() -> reservationService.update(
-                    mine.id(),
-                    updateOf("나", TODAY.plusDays(1), time.id(), theme.id())
+                    mine.id(), "나", updateOf(TODAY.plusDays(1), time.id(), theme.id())
             )).isInstanceOf(RestApiException.class);
         }
     }

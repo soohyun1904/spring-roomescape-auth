@@ -23,15 +23,7 @@ public class AuthenticationPrincipalConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new LoginCheckInterceptor())
-                .addPathPatterns("/reservations/**")
-                .excludePathPatterns(
-                        "/auth/signup",
-                        "/auth/login",
-                        "/themes/populars",
-                        "/themes",
-                        "/themes/times",
-                        "/themes/{id}"
-                );
+                .addPathPatterns("/reservations/**", "/admin/**");
     }
 
     @Override

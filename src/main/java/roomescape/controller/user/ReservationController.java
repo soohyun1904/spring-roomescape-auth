@@ -9,9 +9,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import roomescape.common.resolver.LoginMember;
+import roomescape.domain.Member;
 import roomescape.dto.request.ReservationRequestDto;
 import roomescape.dto.request.ReservationUpdateDto;
 import roomescape.dto.response.ReservationResponseDto;
@@ -36,8 +37,10 @@ public class ReservationController {
     }
 
     @PostMapping
-    public ResponseEntity<ReservationResponseDto> create(@Valid @RequestBody ReservationRequestDto reservationRequest) {
-        ReservationResponseDto created = reservationService.create(reservationRequest);
+    public ResponseEntity<ReservationResponseDto> create(
+            @LoginMember Member member,
+            @Valid @RequestBody ReservationRequestDto reservationRequest) {
+        ReservationResponseDto created = reservationService.create(member.getName().value(), reservationRequest);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(created.id())
@@ -47,21 +50,22 @@ public class ReservationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ReservationResponseDto>> findByName(@RequestParam(required = false) String name) {
-        return ResponseEntity.ok(reservationService.findByName(name));
+    public ResponseEntity<List<ReservationResponseDto>> findMine(@LoginMember Member member) {
+        return ResponseEntity.ok(reservationService.findByName(member.getName().value()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id,
-                                       @RequestParam String name) {
-        reservationService.delete(id, name);
+    public ResponseEntity<Void> delete(@PathVariable Long id, @LoginMember Member member) {
+        reservationService.delete(id, member.getName().value());
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ReservationResponseDto> update(@PathVariable Long id,
-                                                         @Valid @RequestBody ReservationUpdateDto reservationUpdate) {
-        ReservationResponseDto updated = reservationService.update(id, reservationUpdate);
+    public ResponseEntity<ReservationResponseDto> update(
+            @PathVariable Long id,
+            @LoginMember Member member,
+            @Valid @RequestBody ReservationUpdateDto reservationUpdate) {
+        ReservationResponseDto updated = reservationService.update(id, member.getName().value(), reservationUpdate);
         return ResponseEntity.ok(updated);
     }
 }

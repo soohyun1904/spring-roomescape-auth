@@ -63,7 +63,7 @@ public class ReservationService {
     }
 
     @Transactional
-    public ReservationResponseDto create(ReservationRequestDto reservationRequest) {
+    public ReservationResponseDto create(String name, ReservationRequestDto reservationRequest) {
         Time time = timeDao.findById(reservationRequest.timeId())
                 .map(TimeRow::toDomain)
                 .orElseThrow(() -> new RestApiException(TimeErrorCode.NOT_FOUND));
@@ -77,7 +77,7 @@ public class ReservationService {
         }
 
         Reservation reservation = Reservation.create(
-                new Name(reservationRequest.name()),
+                new Name(name),
                 reservationRequest.date(),
                 time,
                 theme,
@@ -115,7 +115,7 @@ public class ReservationService {
     }
 
     @Transactional
-    public ReservationResponseDto update(Long id, ReservationUpdateDto reservationUpdate) {
+    public ReservationResponseDto update(Long id, String name, ReservationUpdateDto reservationUpdate) {
         Time time = timeDao.findById(reservationUpdate.timeId())
                 .map(TimeRow::toDomain)
                 .orElseThrow(() -> new RestApiException(TimeErrorCode.NOT_FOUND));
@@ -139,7 +139,7 @@ public class ReservationService {
         }
 
         Reservation updated = existing.toDomain()
-                .update(new Name(reservationUpdate.name()), reservationUpdate.date(), time, theme, LocalDateTime.now(clock));
+                .update(new Name(name), reservationUpdate.date(), time, theme, LocalDateTime.now(clock));
 
         ReservationRow saved = reservationDao.update(ReservationRow.from(updated));
 

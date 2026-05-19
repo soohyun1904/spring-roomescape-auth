@@ -9,6 +9,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import roomescape.dao.MemberDao;
+import roomescape.dao.row.MemberRow;
 import roomescape.domain.Member;
 
 public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolver {
@@ -45,6 +46,7 @@ public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolve
         }
 
         return memberDao.findById(memberId)
+                .map(MemberRow::toDomain)
                 .orElseThrow(UnauthorizedException::new);
     }
 }

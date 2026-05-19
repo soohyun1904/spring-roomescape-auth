@@ -2,6 +2,8 @@ package roomescape;
 
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
@@ -21,13 +23,36 @@ public class MissionStepTest {
     private static final String FUTURE_DATE = "2026-05-12";
     private static final String FUTURE_TIME = "14:00";
 
+    private String sessionId;
+
+    @BeforeEach
+    void login() {
+        Map<String, String> body = new HashMap<>();
+        body.put("name", "admin");
+        body.put("password", "Admin1234!");
+
+        RestAssured.given().contentType(ContentType.JSON).body(body).post("/auth/sign-up");
+
+        sessionId = RestAssured.given()
+                .contentType(ContentType.JSON)
+                .body(body)
+                .post("/auth/login")
+                .then()
+                .extract()
+                .sessionId();
+    }
+
+    private RequestSpecification authed() {
+        return RestAssured.given().sessionId(sessionId);
+    }
+
     @Test
     void 예약_조회() {
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().get("/admin/reservations")
                 .then().log().all()
                 .statusCode(200)
-                .body("size()", is(0)); // 아직 생성 요청이 없으니 0개
+                .body("size()", is(0));
     }
 
     @Test
@@ -35,20 +60,20 @@ public class MissionStepTest {
         Map<String, String> params = new HashMap<>();
         params.put("startAt", "10:00");
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(params)
                 .when().post("/admin/times")
                 .then().log().all()
                 .statusCode(201);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().get("/admin/times")
                 .then().log().all()
                 .statusCode(200)
                 .body("size()", is(1));
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().delete("/admin/times/1")
                 .then().log().all()
                 .statusCode(204);
@@ -59,7 +84,7 @@ public class MissionStepTest {
         Map<String, Object> time = new HashMap<>();
         time.put("startAt", FUTURE_TIME);
 
-        int timeId = RestAssured.given().log().all()
+        int timeId = authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(time)
                 .when().post("/admin/times")
@@ -72,7 +97,7 @@ public class MissionStepTest {
         theme.put("thumbnailUrl", "http://url");
         theme.put("description", "난이도 보통 3/5");
 
-        int themeId = RestAssured.given().log().all()
+        int themeId = authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(theme)
                 .when().post("/admin/themes")
@@ -85,14 +110,14 @@ public class MissionStepTest {
         reservation.put("timeId", timeId);
         reservation.put("themeId", themeId);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(reservation)
                 .when().post("/admin/reservations")
                 .then().log().all()
                 .statusCode(201);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().get("/admin/reservations")
                 .then().log().all()
                 .statusCode(200)
@@ -101,7 +126,7 @@ public class MissionStepTest {
 
     @Test
     void 존재하지_않는_예약을_삭제하면_404을_반환한다() {
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().delete("/admin/reservations/999")
                 .then().log().all()
                 .statusCode(404);
@@ -109,7 +134,7 @@ public class MissionStepTest {
 
     @Test
     void 존재하지_않는_시간을_삭제하면_404을_반환한다() {
-        RestAssured.given().log().all()
+        authed().log().all()
                 .when().delete("/admin/times/999")
                 .then().log().all()
                 .statusCode(404);
@@ -122,7 +147,7 @@ public class MissionStepTest {
         reservation.put("date", "2023-08-05");
         reservation.put("timeId", 999);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(reservation)
                 .when().post("/admin/reservations")
@@ -135,9 +160,9 @@ public class MissionStepTest {
         Map<String, Object> reservation = new HashMap<>();
         reservation.put("name", "");
         reservation.put("date", "2023-08-05");
-        reservation.put("timeId", 1);   // timeId같은 경우 어떤게 들어가도 테스트에 지장이 가지 않는다.
+        reservation.put("timeId", 1);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(reservation)
                 .when().post("/admin/reservations")
@@ -151,7 +176,7 @@ public class MissionStepTest {
         reservation.put("date", "2026-12-01");
         reservation.put("timeId", 1);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(reservation)
                 .when().post("/admin/reservations")
@@ -166,7 +191,7 @@ public class MissionStepTest {
         reservation.put("date", "이상한값");
         reservation.put("timeId", 1);
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(reservation)
                 .when().post("/admin/reservations")
@@ -179,7 +204,7 @@ public class MissionStepTest {
         Map<String, String> time = new HashMap<>();
         time.put("startAt", "이상한값");
 
-        RestAssured.given().log().all()
+        authed().log().all()
                 .contentType(ContentType.JSON)
                 .body(time)
                 .when().post("/admin/reservations")
