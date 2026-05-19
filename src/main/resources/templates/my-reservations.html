@@ -477,20 +477,8 @@
 
 <div class="content">
     <div class="step">
-        <p class="step-num">Step 01</p>
-        <h2 class="step-title">예약자 이름을 입력하세요</h2>
-        <div class="search-row">
-            <input class="s-input" id="name-input" maxlength="20" onkeydown="if(event.key==='Enter') search()"
-                   placeholder="이름을 입력하세요"
-                   type="text">
-            <button class="btn-primary" onclick="search()">조회</button>
-        </div>
-    </div>
-
-    <div class="step" id="result-section" style="display:none">
-        <p class="step-num">Step 02</p>
         <h2 class="step-title">예약 목록</h2>
-        <div class="rsv-list" id="rsv-list"></div>
+        <div class="rsv-list" id="rsv-list"><p class="msg">불러오는 중...</p></div>
     </div>
 </div>
 
@@ -527,7 +515,6 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    let currentName = '';
     let changeTarget = null;
     let cancelTarget = null;
     let selTimeId = null;
@@ -538,20 +525,11 @@
         return String(t).substring(0, 5);
     }
 
-    async function search() {
-        const name = document.getElementById('name-input').value.trim();
-        if (!name) return;
-        currentName = name;
-        const sec = document.getElementById('result-section');
+    async function loadReservations() {
         const list = document.getElementById('rsv-list');
-        sec.style.display = 'block';
         list.innerHTML = '<p class="msg">불러오는 중...</p>';
         try {
-            const r = await fetch(`/reservations?name=${encodeURIComponent(name)}`);
-            if (r.status === 404) {
-                list.innerHTML = '<p class="msg">해당 이름의 예약이 없습니다</p>';
-                return;
-            }
+            const r = await fetch('/reservations');
             if (!r.ok) throw new Error();
             const data = await r.json();
             renderList(Array.isArray(data) ? data : [data]);
@@ -562,10 +540,8 @@
 
     function renderList(items) {
         const list = document.getElementById('rsv-list');
-        const sec = document.getElementById('result-section');
         if (!items.length) {
-            sec.style.display = 'none';
-            toast('ok', '예약이 모두 취소되었습니다');
+            list.innerHTML = '<p class="msg">예약 내역이 없습니다</p>';
             return;
         }
         list.innerHTML = '';
@@ -683,7 +659,7 @@
             }
             closeChange();
             toast('ok', '예약이 변경되었습니다');
-            await search();
+            await loadReservations();
         } catch {
             closeChange();
             toast('err', '네트워크 오류가 발생했습니다');
@@ -708,7 +684,7 @@
     async function doCancel() {
         if (!cancelTarget) return;
         try {
-            const r = await fetch(`/reservations/${cancelTarget.id}?name=${encodeURIComponent(currentName)}`, {method: 'DELETE'});
+            const r = await fetch(`/reservations/${cancelTarget.id}`, {method: 'DELETE'});
             if (!r.ok) {
                 const {code, message} = await parseError(r, '취소에 실패했습니다');
                 const displayMsg = code === 'DUPLICATE' ? '이미 지난 예약은 취소할 수 없습니다' : message;
@@ -718,7 +694,7 @@
             }
             closeCancel();
             toast('ok', '예약이 취소되었습니다');
-            await search();
+            await loadReservations();
         } catch {
             closeCancel();
             toast('err', '네트워크 오류가 발생했습니다');
@@ -746,6 +722,8 @@
             closeCancel();
         }
     });
+
+    loadReservations();
 </script>
 </body>
 </html>

@@ -442,13 +442,9 @@
         <p class="m-eye">예약 확정</p>
         <h2 class="m-title" id="m-theme">—</h2>
         <p class="m-info" id="m-info">—</p>
-        <label class="m-label" for="name-input">예약자 이름</label>
-        <input class="m-input" id="name-input" maxlength="20"
-               oninput="document.getElementById('confirm-btn').disabled = !this.value.trim()" placeholder="이름을 입력하세요"
-               type="text">
         <div class="m-actions">
             <button class="btn-g" onclick="closeModal()">취소</button>
-            <button class="btn-s" disabled id="confirm-btn" onclick="doReserve()">예약 확정</button>
+            <button class="btn-s" id="confirm-btn" onclick="doReserve()">예약 확정</button>
         </div>
     </div>
 </div>
@@ -535,11 +531,7 @@
         selTimeId = timeId;
         document.getElementById('m-theme').textContent = theme?.name || '';
         document.getElementById('m-info').textContent = `${selDate}  ·  ${timeStr}`;
-        const ni = document.getElementById('name-input');
-        ni.value = '';
-        document.getElementById('confirm-btn').disabled = true;
         document.getElementById('overlay').classList.add('open');
-        setTimeout(() => ni.focus(), 50);
     }
 
     function closeModal() {
@@ -548,15 +540,14 @@
     }
 
     async function doReserve() {
-        const name = document.getElementById('name-input').value.trim();
-        if (!name || !selTimeId) return;
+        if (!selTimeId) return;
         const btn = document.getElementById('confirm-btn');
         btn.disabled = true;
         try {
             const r = await fetch('/reservations', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({name, date: selDate, timeId: selTimeId, themeId: Number(themeId)})
+                body: JSON.stringify({date: selDate, timeId: selTimeId, themeId: Number(themeId)})
             });
             if (!r.ok) {
                 let msg = '예약에 실패했습니다';
@@ -595,6 +586,7 @@
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeModal();
         if (e.key === 'Enter' && document.getElementById('overlay').classList.contains('open')) doReserve();
+
     });
 
     init();
