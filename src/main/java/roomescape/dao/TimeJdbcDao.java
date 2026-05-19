@@ -16,7 +16,7 @@ import java.util.Optional;
 public class TimeJdbcDao implements TimeDao {
     private static final RowMapper<TimeRow> ROW_MAPPER = (resultSet, rowNum) -> new TimeRow(
             resultSet.getLong("time_id"),
-            LocalTime.parse(resultSet.getString("start_at"))
+            LocalTime.parse(resultSet.getString("time_start_at"))
     );
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
