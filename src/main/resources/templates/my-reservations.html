@@ -515,6 +515,18 @@
 <div class="toast" id="toast"></div>
 
 <script>
+    if (!localStorage.getItem('token')) {
+        location.href = '/login';
+    }
+
+    function authFetch(url, options = {}) {
+        const token = localStorage.getItem('token');
+        return fetch(url, {
+            ...options,
+            headers: {'Content-Type': 'application/json', ...options.headers, ...(token ? {'Authorization': `Bearer ${token}`} : {})}
+        });
+    }
+
     let changeTarget = null;
     let cancelTarget = null;
     let selTimeId = null;
@@ -529,7 +541,7 @@
         const list = document.getElementById('rsv-list');
         list.innerHTML = '<p class="msg">불러오는 중...</p>';
         try {
-            const r = await fetch('/reservations');
+            const r = await authFetch('/reservations');
             if (!r.ok) throw new Error();
             const data = await r.json();
             renderList(Array.isArray(data) ? data : [data]);
@@ -646,9 +658,8 @@
         const btn = document.getElementById('ch-confirm');
         btn.disabled = true;
         try {
-            const r = await fetch(`/reservations/${changeTarget.id}`, {
-                method: 'PATCH',
-                headers: {'Content-Type': 'application/json'},
+            const r = await authFetch(`/reservations/${changeTarget.id}`, {
+                method: 'PUT',
                 body: JSON.stringify({timeId: selTimeId, themeId: changeTarget.themeId, date})
             });
             if (!r.ok) {
@@ -684,7 +695,7 @@
     async function doCancel() {
         if (!cancelTarget) return;
         try {
-            const r = await fetch(`/reservations/${cancelTarget.id}`, {method: 'DELETE'});
+            const r = await authFetch(`/reservations/${cancelTarget.id}`, {method: 'DELETE'});
             if (!r.ok) {
                 const {code, message} = await parseError(r, '취소에 실패했습니다');
                 const displayMsg = code === 'DUPLICATE' ? '이미 지난 예약은 취소할 수 없습니다' : message;

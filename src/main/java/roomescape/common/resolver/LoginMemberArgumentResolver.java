@@ -1,25 +1,25 @@
 package roomescape.common.resolver;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.core.MethodParameter;
 import org.springframework.lang.Nullable;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
+import roomescape.common.auth.JwtProvider;
 import roomescape.dao.MemberDao;
 import roomescape.dao.row.MemberRow;
 import roomescape.domain.Member;
 
 public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolver {
 
-    private static final String LOGIN_MEMBER_ID = "loginMemberId";
-
     private final MemberDao memberDao;
+    private final JwtProvider jwtProvider;
 
-    public LoginMemberArgumentResolver(MemberDao memberDao) {
+    public LoginMemberArgumentResolver(MemberDao memberDao, JwtProvider jwtProvider) {
         this.memberDao = memberDao;
+        this.jwtProvider = jwtProvider;
     }
 
     @Override
@@ -34,16 +34,17 @@ public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolve
             MethodParameter parameter,
             @Nullable ModelAndViewContainer mavContainer,
             NativeWebRequest webRequest,
-            @Nullable WebDataBinderFactory binderFactory) throws Exception {
+            @Nullable WebDataBinderFactory binderFactory) {
 
         HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
-        HttpSession session = request.getSession(false);
-        Long memberId = (Long) session.getAttribute(LOGIN_MEMBER_ID);
+        String header = request.getHeader("Authorization");
+        String token = (header != null && header.startsWith("Bearer ")) ? header.substring(7) : null;
 
-
-        if (memberId == null) {
+        if (token == null) {
             throw new UnauthorizedException();
         }
+
+        Long memberId = jwtProvider.extractMemberId(token);
 
         return memberDao.findById(memberId)
                 .map(MemberRow::toDomain)

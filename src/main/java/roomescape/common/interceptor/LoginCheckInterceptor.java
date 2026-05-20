@@ -2,25 +2,37 @@ package roomescape.common.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.web.servlet.HandlerInterceptor;
+import roomescape.common.auth.JwtProvider;
 
 public class LoginCheckInterceptor implements HandlerInterceptor {
 
-    private static final String LOGIN_MEMBER_ID = "loginMemberId";
+    private final JwtProvider jwtProvider;
+
+    public LoginCheckInterceptor(JwtProvider jwtProvider) {
+        this.jwtProvider = jwtProvider;
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request,
                              HttpServletResponse response,
                              Object handler) throws Exception {
 
-        HttpSession session = request.getSession(false);
+        String token = extractToken(request);
 
-        if (session == null || session.getAttribute(LOGIN_MEMBER_ID) == null) {
+        if (token == null || !jwtProvider.isValid(token)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
 
         return true;
+    }
+
+    private String extractToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            return header.substring(7);
+        }
+        return null;
     }
 }

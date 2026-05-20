@@ -23,7 +23,7 @@ public class MissionStepTest {
     private static final String FUTURE_DATE = "2026-05-12";
     private static final String FUTURE_TIME = "14:00";
 
-    private String sessionId;
+    private String token;
 
     @BeforeEach
     void login() {
@@ -33,17 +33,17 @@ public class MissionStepTest {
 
         RestAssured.given().contentType(ContentType.JSON).body(body).post("/auth/sign-up");
 
-        sessionId = RestAssured.given()
+        token = RestAssured.given()
                 .contentType(ContentType.JSON)
                 .body(body)
                 .post("/auth/login")
                 .then()
                 .extract()
-                .sessionId();
+                .path("token");
     }
 
     private RequestSpecification authed() {
-        return RestAssured.given().sessionId(sessionId);
+        return RestAssured.given().header("Authorization", "Bearer " + token);
     }
 
     @Test
