@@ -1,6 +1,6 @@
 package roomescape.common.exception;
 
-import roomescape.common.ErrorCode;
+import roomescape.common.exception.code.ErrorCode;
 
 public class RestApiException extends RuntimeException {
 

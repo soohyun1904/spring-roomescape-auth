@@ -1,9 +1,7 @@
 package roomescape.service;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Service;
-import roomescape.common.MemberErrorCode;
+import roomescape.common.exception.code.MemberErrorCode;
 import roomescape.common.exception.RestApiException;
 import roomescape.dao.MemberDao;
 import roomescape.dao.row.MemberRow;

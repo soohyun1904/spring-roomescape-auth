@@ -1,4 +1,4 @@
-package roomescape.common;
+package roomescape.common.exception;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.validation.FieldError;

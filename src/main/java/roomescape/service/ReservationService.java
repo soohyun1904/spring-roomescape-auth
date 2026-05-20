@@ -2,9 +2,9 @@ package roomescape.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import roomescape.common.ReservationErrorCode;
-import roomescape.common.ThemeErrorCode;
-import roomescape.common.TimeErrorCode;
+import roomescape.common.exception.code.ReservationErrorCode;
+import roomescape.common.exception.code.ThemeErrorCode;
+import roomescape.common.exception.code.TimeErrorCode;
 import roomescape.common.exception.RestApiException;
 import roomescape.dao.ReservationDao;
 import roomescape.dao.ThemeDao;

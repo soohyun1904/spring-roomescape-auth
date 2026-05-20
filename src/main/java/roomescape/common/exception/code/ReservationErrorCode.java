@@ -1,4 +1,4 @@
-package roomescape.common;
+package roomescape.common.exception.code;
 
 import org.springframework.http.HttpStatus;
 
