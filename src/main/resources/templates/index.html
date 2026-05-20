@@ -467,19 +467,22 @@
     load(`/themes/populars?limit=10&days=7&date=${today}`, 'pgrid', '이번 주 인기 테마가 없습니다');
     load('/themes', 'tgrid', '등록된 테마가 없습니다');
 
-    async function checkSession() {
-        const r = await fetch('/reservations', {method: 'GET'});
-        const loggedIn = r.status !== 401;
+    function getToken() {
+        return localStorage.getItem('token');
+    }
+
+    function checkAuth() {
+        const loggedIn = !!getToken();
         document.getElementById('guest-btns').style.display = loggedIn ? 'none' : 'flex';
         document.getElementById('logout-btn').style.display = loggedIn ? 'inline-block' : 'none';
     }
 
-    async function doLogout() {
-        await fetch('/auth/logout', {method: 'POST'});
+    function doLogout() {
+        localStorage.removeItem('token');
         location.reload();
     }
 
-    checkSession();
+    checkAuth();
 </script>
 </body>
 </html>

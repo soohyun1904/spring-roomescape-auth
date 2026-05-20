@@ -639,6 +639,18 @@
 <div class="toast" id="toast"></div>
 
 <script>
+    if (!localStorage.getItem('token')) {
+        location.href = '/login';
+    }
+
+    function authFetch(url, options = {}) {
+        const token = localStorage.getItem('token');
+        return fetch(url, {
+            ...options,
+            headers: {'Content-Type': 'application/json', ...options.headers, ...(token ? {'Authorization': `Bearer ${token}`} : {})}
+        });
+    }
+
     /* ── utils ── */
     function fmt(t) {
         if (!t) return '';
@@ -677,8 +689,8 @@
     async function loadStats() {
         try {
             const [rr, tr, pr] = await Promise.all([
-                fetch('/admin/reservations'),
-                fetch('/admin/themes'),
+                authFetch('/admin/reservations'),
+                authFetch('/admin/themes'),
                 fetch('/themes/populars?limit=1&days=7')
             ]);
             if (rr.ok) {
@@ -702,7 +714,7 @@
         const tbody = document.getElementById('r-tbody');
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await fetch('/admin/reservations');
+            const r = await authFetch('/admin/reservations');
             if (!r.ok) {
                 const text = await r.text();
                 console.error('[예약 목록] API 오류', r.status, text);
@@ -738,8 +750,8 @@
         const tiSel = document.getElementById('r-time');
         try {
             const [tr, ti] = await Promise.all([
-                fetch('/admin/themes').then(r => r.json()),
-                fetch('/admin/times').then(r => r.json())
+                authFetch('/admin/themes').then(r => r.json()),
+                authFetch('/admin/times').then(r => r.json())
             ]);
             thSel.innerHTML = '<option value="">테마 선택</option>' +
                 tr.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
@@ -773,7 +785,7 @@
             return;
         }
         try {
-            const r = await fetch('/admin/reservations', {
+            const r = await authFetch('/admin/reservations', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({name, date, timeId: Number(timeId), themeId: Number(themeId)})
@@ -803,7 +815,7 @@
     function delReservation(id, name) {
         confirm('예약 삭제', `"${name}" 예약을 삭제하시겠습니까?`, async () => {
             try {
-                const r = await fetch(`/admin/reservations/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/admin/reservations/${id}`, {method: 'DELETE'});
                 if (!r.ok) throw new Error();
                 toast('ok', '예약이 삭제되었습니다');
                 loadReservations();
@@ -819,7 +831,7 @@
         const tbody = document.getElementById('th-tbody');
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await fetch('/admin/themes');
+            const r = await authFetch('/admin/themes');
             if (!r.ok) throw new Error();
             const data = await r.json();
             tbody.innerHTML = '';
@@ -853,7 +865,7 @@
             return;
         }
         try {
-            const r = await fetch('/admin/themes', {
+            const r = await authFetch('/admin/themes', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({name, thumbnailUrl, description})
@@ -882,7 +894,7 @@
     function delTheme(id, name) {
         confirm('테마 삭제', `"${name}" 테마를 삭제하시겠습니까?\n이 테마의 예약이 있으면 삭제할 수 없습니다.`, async () => {
             try {
-                const r = await fetch(`/admin/themes/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/admin/themes/${id}`, {method: 'DELETE'});
                 if (!r.ok) {
                     let msg = '삭제에 실패했습니다';
                     try {
@@ -907,7 +919,7 @@
         const tbody = document.getElementById('ti-tbody');
         tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await fetch('/admin/times');
+            const r = await authFetch('/admin/times');
             if (!r.ok) throw new Error();
             const data = await r.json();
             tbody.innerHTML = '';
@@ -938,7 +950,7 @@
             return;
         }
         try {
-            const r = await fetch('/admin/times', {
+            const r = await authFetch('/admin/times', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({startAt: val})
@@ -964,7 +976,7 @@
     function delTime(id, label) {
         confirm('시간 삭제', `${label} 시간을 삭제하시겠습니까?\n이 시간을 사용하는 예약이 있으면 삭제할 수 없습니다.`, async () => {
             try {
-                const r = await fetch(`/admin/times/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/admin/times/${id}`, {method: 'DELETE'});
                 if (!r.ok) {
                     let msg = '삭제에 실패했습니다';
                     try {

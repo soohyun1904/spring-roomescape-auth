@@ -452,6 +452,14 @@
 <div class="toast" id="toast"></div>
 
 <script>
+    function authFetch(url, options = {}) {
+        const token = localStorage.getItem('token');
+        return fetch(url, {
+            ...options,
+            headers: {'Content-Type': 'application/json', ...options.headers, ...(token ? {'Authorization': `Bearer ${token}`} : {})}
+        });
+    }
+
     const params = new URLSearchParams(location.search);
     const themeId = params.get('themeId');
     let selTimeId = null, selDate = null, theme = null;
@@ -544,9 +552,8 @@
         const btn = document.getElementById('confirm-btn');
         btn.disabled = true;
         try {
-            const r = await fetch('/reservations', {
+            const r = await authFetch('/reservations', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({date: selDate, timeId: selTimeId, themeId: Number(themeId)})
             });
             if (!r.ok) {
