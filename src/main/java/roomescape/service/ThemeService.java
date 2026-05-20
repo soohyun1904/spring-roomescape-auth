@@ -79,7 +79,8 @@ public class ThemeService {
     }
 
     public List<ThemeResponseDto> findPopulars(int limit, int days, LocalDate date) {
-        return reservationQueryDao.findPopulars(limit, days, date).stream()
+        LocalDate effectiveDate = (date != null) ? date : LocalDate.now();
+        return reservationQueryDao.findPopulars(limit, days, effectiveDate).stream()
                 .map(ThemeResponseDto::from)
                 .toList();
     }
