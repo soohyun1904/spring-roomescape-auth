@@ -22,6 +22,7 @@ import roomescape.common.exception.ErrorResponse;
 import roomescape.common.exception.RestApiException;
 import roomescape.domain.exception.DomainReason;
 import roomescape.domain.exception.DomainRuleViolationException;
+import roomescape.domain.exception.ForbiddenException;
 import roomescape.domain.exception.InvalidValueException;
 
 import java.util.List;
@@ -56,6 +57,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("InvalidValueException: message={}", e.getMessage());
         DomainReason r = e.getReason();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.builder()
+                        .code(r.name())
+                        .message(r.getMessage())
+                        .build());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Object> handleForbidden(ForbiddenException e) {
+        log.warn("ForbiddenException: message={}", e.getMessage());
+        DomainReason r = e.getReason();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ErrorResponse.builder()
                         .code(r.name())
                         .message(r.getMessage())

@@ -12,6 +12,7 @@ import static roomescape.fixture.FakeDatabase.generateReservationId;
 import static roomescape.fixture.FakeDatabase.reservations;
 
 public class FakeReservationDao implements ReservationDao {
+
     @Override
     public List<ReservationRow> findAll() {
         return List.copyOf(reservations.values());
@@ -24,37 +25,31 @@ public class FakeReservationDao implements ReservationDao {
 
     @Override
     public ReservationRow create(ReservationRow reservation) {
-        boolean duplicate = existsByThemeIdAndTimeIdAndDate(
+        if (existsByThemeIdAndTimeIdAndStoreIdAndDate(
                 reservation.themeRow().id(),
                 reservation.timeRow().id(),
-                reservation.date()
-        );
-
-        if (duplicate) {
-            throw new DuplicateKeyException("uk_theme_time_date");
+                reservation.storeRow().id(),
+                reservation.date())) {
+            throw new DuplicateKeyException("uk_theme_time_store_date");
         }
 
         Long id = generateReservationId();
-
-        ReservationRow newReservation = new ReservationRow(
+        ReservationRow saved = new ReservationRow(
                 id,
                 reservation.name(),
                 reservation.date(),
                 reservation.timeRow(),
-                reservation.themeRow());
-
-        reservations.put(id, newReservation);
-        return newReservation;
+                reservation.themeRow(),
+                reservation.storeRow()
+        );
+        reservations.put(id, saved);
+        return saved;
     }
 
     @Override
     public int delete(Long id) {
-        ReservationRow remove = reservations.remove(id);
-
-        if (remove == null) {
-            return 0;
-        }
-        return 1;
+        ReservationRow removed = reservations.remove(id);
+        return removed == null ? 0 : 1;
     }
 
     @Override
@@ -63,69 +58,69 @@ public class FakeReservationDao implements ReservationDao {
     }
 
     @Override
-    public boolean existsByThemeIdAndTimeIdAndDate(Long themeId, Long timeId, LocalDate date) {
-        return reservations.values()
-                .stream()
-                .anyMatch(reservation ->
-                        reservation.themeRow().id().equals(themeId)
-                                && reservation.timeRow().id().equals(timeId)
-                                && reservation.date().equals(date));
+    public boolean existsByThemeIdAndTimeIdAndStoreIdAndDate(Long themeId, Long timeId, Long storeId, LocalDate date) {
+        return reservations.values().stream()
+                .anyMatch(r ->
+                        r.themeRow().id().equals(themeId)
+                                && r.timeRow().id().equals(timeId)
+                                && r.storeRow().id().equals(storeId)
+                                && r.date().equals(date));
     }
 
     @Override
-    public boolean existsByThemeIdAndTimeIdAndDateAndIdNot(Long themeId, Long timeId, LocalDate date, Long id) {
-        return reservations.values()
-                .stream()
-                .anyMatch(reservation ->
-                        reservation.themeRow().id().equals(themeId)
-                                && reservation.timeRow().id().equals(timeId)
-                                && reservation.date().equals(date)
-                                && !reservation.id().equals(id));
+    public boolean existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot(Long themeId, Long timeId, Long storeId, LocalDate date, Long id) {
+        return reservations.values().stream()
+                .anyMatch(r ->
+                        r.themeRow().id().equals(themeId)
+                                && r.timeRow().id().equals(timeId)
+                                && r.storeRow().id().equals(storeId)
+                                && r.date().equals(date)
+                                && !r.id().equals(id));
     }
 
     @Override
     public boolean existsByThemeId(Long themeId) {
-        return reservations.values()
-                .stream()
-                .anyMatch(reservation -> reservation.themeRow().id().equals(themeId));
+        return reservations.values().stream()
+                .anyMatch(r -> r.themeRow().id().equals(themeId));
     }
 
     @Override
     public boolean existsByTimeId(Long timeId) {
-        return reservations.values()
-                .stream()
-                .anyMatch(reservation -> reservation.timeRow().id().equals(timeId));
+        return reservations.values().stream()
+                .anyMatch(r -> r.timeRow().id().equals(timeId));
+    }
+
+    @Override
+    public boolean existsByStoreId(Long storeId) {
+        return reservations.values().stream()
+                .anyMatch(r -> r.storeRow().id().equals(storeId));
     }
 
     @Override
     public List<ReservationRow> findByName(String name) {
         return reservations.values().stream()
-                .filter(reservation -> reservation.name().equals(name))
+                .filter(r -> r.name().equals(name))
                 .toList();
     }
 
     @Override
     public ReservationRow update(ReservationRow reservation) {
-        boolean duplicate = existsByThemeIdAndTimeIdAndDateAndIdNot(
+        if (existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot(
                 reservation.themeRow().id(),
                 reservation.timeRow().id(),
+                reservation.storeRow().id(),
                 reservation.date(),
-                reservation.id()
-        );
-
-        if (duplicate) {
-            throw new DuplicateKeyException("uk_theme_time_date");
+                reservation.id())) {
+            throw new DuplicateKeyException("uk_theme_time_store_date");
         }
-
         reservations.put(reservation.id(), reservation);
-
         return reservation;
     }
 
     @Override
     public Optional<ReservationRow> findByIdAndName(Long id, String name) {
         return reservations.values().stream()
-                .filter(row -> row.id().equals(id) && row.name().equals(name))
+                .filter(r -> r.id().equals(id) && r.name().equals(name))
                 .findFirst();
     }
 }

@@ -518,8 +518,12 @@
         <span class="add-label">새 예약 추가</span>
         <div class="form-row">
             <div class="fg">
-                <label class="fl">예약자 이름</label>
-                <input class="fi" id="r-name" maxlength="20" placeholder="이름" type="text">
+                <label class="fl">회원</label>
+                <select class="fi" id="r-member"></select>
+            </div>
+            <div class="fg">
+                <label class="fl">매장</label>
+                <select class="fi" id="r-store"></select>
             </div>
             <div class="fg">
                 <label class="fl">날짜</label>
@@ -639,8 +643,16 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    if (!localStorage.getItem('token')) {
+    const _token = localStorage.getItem('token');
+    if (!_token) {
         location.href = '/login';
+    } else {
+        try {
+            const payload = JSON.parse(atob(_token.split('.')[1]));
+            if (payload.role !== 'admin') location.href = '/';
+        } catch {
+            location.href = '/login';
+        }
     }
 
     function authFetch(url, options = {}) {
@@ -689,8 +701,8 @@
     async function loadStats() {
         try {
             const [rr, tr, pr] = await Promise.all([
-                authFetch('/admin/reservations'),
-                authFetch('/admin/themes'),
+                authFetch('/reservations'),
+                authFetch('/themes'),
                 fetch('/themes/populars?limit=1&days=7')
             ]);
             if (rr.ok) {
@@ -714,14 +726,9 @@
         const tbody = document.getElementById('r-tbody');
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await authFetch('/admin/reservations');
-            if (!r.ok) {
-                const text = await r.text();
-                console.error('[예약 목록] API 오류', r.status, text);
-                throw new Error(`HTTP ${r.status}`);
-            }
+            const r = await authFetch('/reservations');
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const data = await r.json();
-            console.log('[예약 목록] 응답 데이터:', data);
             tbody.innerHTML = '';
             if (!data.length) {
                 tbody.innerHTML = '<tr class="empty-row"><td colspan="6">예약이 없습니다</td></tr>';
@@ -740,67 +747,60 @@
                 tbody.appendChild(tr);
             });
         } catch (e) {
-            console.error('[예약 목록] 렌더링 오류:', e);
             tbody.innerHTML = `<tr class="empty-row"><td colspan="6">오류: ${e.message}</td></tr>`;
         }
     }
 
     async function loadReservationSelects() {
+        const memSel = document.getElementById('r-member');
+        const storeSel = document.getElementById('r-store');
         const thSel = document.getElementById('r-theme');
         const tiSel = document.getElementById('r-time');
         try {
-            const [tr, ti] = await Promise.all([
-                authFetch('/admin/themes').then(r => r.json()),
-                authFetch('/admin/times').then(r => r.json())
+            const [members, stores, themes, times] = await Promise.all([
+                authFetch('/members').then(r => r.json()),
+                authFetch('/stores').then(r => r.json()),
+                authFetch('/themes').then(r => r.json()),
+                authFetch('/times').then(r => r.json())
             ]);
+            memSel.innerHTML = '<option value="">회원 선택</option>' +
+                members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+            storeSel.innerHTML = '<option value="">매장 선택</option>' +
+                stores.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
             thSel.innerHTML = '<option value="">테마 선택</option>' +
-                tr.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+                themes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
             tiSel.innerHTML = '<option value="">시간 선택</option>' +
-                ti.map(t => `<option value="${t.id}">${fmt(t.startAt)}</option>`).join('');
+                times.map(t => `<option value="${t.id}">${fmt(t.startAt)}</option>`).join('');
         } catch {
         }
     }
 
     async function addReservation() {
-        const name = document.getElementById('r-name').value.trim();
+        const memberId = document.getElementById('r-member').value;
+        const storeId = document.getElementById('r-store').value;
         const date = document.getElementById('r-date').value;
         const themeId = document.getElementById('r-theme').value;
         const timeId = document.getElementById('r-time').value;
         const errEl = document.getElementById('r-err');
         errEl.textContent = '';
-        if (!name) {
-            errEl.textContent = '이름을 입력하세요';
-            return;
-        }
-        if (!date) {
-            errEl.textContent = '날짜를 선택하세요';
-            return;
-        }
-        if (!themeId) {
-            errEl.textContent = '테마를 선택하세요';
-            return;
-        }
-        if (!timeId) {
-            errEl.textContent = '시간을 선택하세요';
-            return;
-        }
+        if (!memberId) { errEl.textContent = '회원을 선택하세요'; return; }
+        if (!storeId) { errEl.textContent = '매장을 선택하세요'; return; }
+        if (!date) { errEl.textContent = '날짜를 선택하세요'; return; }
+        if (!themeId) { errEl.textContent = '테마를 선택하세요'; return; }
+        if (!timeId) { errEl.textContent = '시간을 선택하세요'; return; }
         try {
-            const r = await authFetch('/admin/reservations', {
+            const r = await authFetch(`/members/${memberId}/reservations`, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({name, date, timeId: Number(timeId), themeId: Number(themeId)})
+                body: JSON.stringify({date, timeId: Number(timeId), themeId: Number(themeId), storeId: Number(storeId)})
             });
             if (!r.ok) {
                 let msg = '예약 추가에 실패했습니다';
-                try {
-                    const e = await r.json();
-                    msg = e.message || msg;
-                } catch {
-                }
+                try { const e = await r.json(); msg = e.message || msg; } catch {}
                 errEl.textContent = msg;
                 return;
             }
-            document.getElementById('r-name').value = '';
+            document.getElementById('r-member').value = '';
+            document.getElementById('r-store').value = '';
             document.getElementById('r-date').value = '';
             document.getElementById('r-theme').value = '';
             document.getElementById('r-time').value = '';
@@ -815,7 +815,7 @@
     function delReservation(id, name) {
         confirm('예약 삭제', `"${name}" 예약을 삭제하시겠습니까?`, async () => {
             try {
-                const r = await authFetch(`/admin/reservations/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/reservations/${id}`, {method: 'DELETE'});
                 if (!r.ok) throw new Error();
                 toast('ok', '예약이 삭제되었습니다');
                 loadReservations();
@@ -831,7 +831,7 @@
         const tbody = document.getElementById('th-tbody');
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await authFetch('/admin/themes');
+            const r = await authFetch('/themes');
             if (!r.ok) throw new Error();
             const data = await r.json();
             tbody.innerHTML = '';
@@ -860,23 +860,15 @@
         const description = document.getElementById('th-desc').value.trim();
         const errEl = document.getElementById('th-err');
         errEl.textContent = '';
-        if (!name) {
-            errEl.textContent = '이름을 입력하세요';
-            return;
-        }
+        if (!name) { errEl.textContent = '이름을 입력하세요'; return; }
         try {
-            const r = await authFetch('/admin/themes', {
+            const r = await authFetch('/themes', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({name, thumbnailUrl, description})
             });
             if (!r.ok) {
                 let msg = '테마 추가에 실패했습니다';
-                try {
-                    const e = await r.json();
-                    msg = e.message || msg;
-                } catch {
-                }
+                try { const e = await r.json(); msg = e.message || msg; } catch {}
                 errEl.textContent = msg;
                 return;
             }
@@ -894,14 +886,10 @@
     function delTheme(id, name) {
         confirm('테마 삭제', `"${name}" 테마를 삭제하시겠습니까?\n이 테마의 예약이 있으면 삭제할 수 없습니다.`, async () => {
             try {
-                const r = await authFetch(`/admin/themes/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/themes/${id}`, {method: 'DELETE'});
                 if (!r.ok) {
                     let msg = '삭제에 실패했습니다';
-                    try {
-                        const e = await r.json();
-                        msg = e.message || msg;
-                    } catch {
-                    }
+                    try { const e = await r.json(); msg = e.message || msg; } catch {}
                     toast('err', msg);
                     return;
                 }
@@ -919,7 +907,7 @@
         const tbody = document.getElementById('ti-tbody');
         tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">불러오는 중...</td></tr>';
         try {
-            const r = await authFetch('/admin/times');
+            const r = await authFetch('/times');
             if (!r.ok) throw new Error();
             const data = await r.json();
             tbody.innerHTML = '';
@@ -945,23 +933,15 @@
         const val = document.getElementById('ti-start').value;
         const errEl = document.getElementById('ti-err');
         errEl.textContent = '';
-        if (!val) {
-            errEl.textContent = '시작 시각을 입력하세요';
-            return;
-        }
+        if (!val) { errEl.textContent = '시작 시각을 입력하세요'; return; }
         try {
-            const r = await authFetch('/admin/times', {
+            const r = await authFetch('/times', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({startAt: val})
             });
             if (!r.ok) {
                 let msg = '시간 추가에 실패했습니다';
-                try {
-                    const e = await r.json();
-                    msg = e.message || msg;
-                } catch {
-                }
+                try { const e = await r.json(); msg = e.message || msg; } catch {}
                 errEl.textContent = msg;
                 return;
             }
@@ -976,14 +956,10 @@
     function delTime(id, label) {
         confirm('시간 삭제', `${label} 시간을 삭제하시겠습니까?\n이 시간을 사용하는 예약이 있으면 삭제할 수 없습니다.`, async () => {
             try {
-                const r = await authFetch(`/admin/times/${id}`, {method: 'DELETE'});
+                const r = await authFetch(`/times/${id}`, {method: 'DELETE'});
                 if (!r.ok) {
                     let msg = '삭제에 실패했습니다';
-                    try {
-                        const e = await r.json();
-                        msg = e.message || msg;
-                    } catch {
-                    }
+                    try { const e = await r.json(); msg = e.message || msg; } catch {}
                     toast('err', msg);
                     return;
                 }

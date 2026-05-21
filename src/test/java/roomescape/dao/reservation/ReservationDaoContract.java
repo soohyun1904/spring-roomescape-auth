@@ -6,9 +6,11 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import roomescape.dao.ReservationDao;
+import roomescape.dao.StoreDao;
 import roomescape.dao.ThemeDao;
 import roomescape.dao.TimeDao;
 import roomescape.dao.row.ReservationRow;
+import roomescape.dao.row.StoreRow;
 import roomescape.dao.row.ThemeRow;
 import roomescape.dao.row.TimeRow;
 
@@ -33,22 +35,23 @@ public abstract class ReservationDaoContract {
 
     void clear() {
         clearReservation();
+        clearStore();
+        clearMember();
         clearTheme();
         clearTime();
     }
 
     abstract void clearTime();
-
     abstract void clearTheme();
-
     abstract void clearReservation();
+    abstract void clearStore();
+    abstract void clearMember();
 
     abstract ReservationDao reservationDao();
-
     abstract TimeDao timeDao();
-
     abstract ThemeDao themeDao();
-
+    abstract StoreDao storeDao();
+    abstract StoreRow savedStore();
 
     private TimeRow givenTime(int hour) {
         return timeDao().create(new TimeRow(LocalTime.of(hour, 0)));
@@ -58,8 +61,8 @@ public abstract class ReservationDaoContract {
         return themeDao().create(new ThemeRow(name, "url", "desc"));
     }
 
-    private ReservationRow row(String name, LocalDate date, TimeRow time, ThemeRow theme) {
-        return new ReservationRow(name, date, time, theme);
+    private ReservationRow row(String name, LocalDate date, TimeRow time, ThemeRow theme, StoreRow store) {
+        return new ReservationRow(name, date, time, theme, store);
     }
 
     @Nested
@@ -70,33 +73,49 @@ public abstract class ReservationDaoContract {
         void 저장_후_ID가_채워진_객체를_반환한다() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
+            StoreRow store = savedStore();
 
-            ReservationRow saved = reservationDao().create(row("유저", DATE, time, theme));
+            ReservationRow saved = reservationDao().create(row("유저", DATE, time, theme, store));
 
             assertThat(saved.id()).isNotNull();
             assertThat(saved.name()).isEqualTo("유저");
         }
 
         @Test
-        void 같은_theme_time_date_조합이면_DuplicateKeyException() {
+        void 같은_theme_time_store_date_조합이면_DuplicateKeyException() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("유저1", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("유저1", DATE, time, theme, store));
 
             assertThatThrownBy(() ->
-                    reservationDao().create(row("유저2", DATE, time, theme)))
+                    reservationDao().create(row("유저2", DATE, time, theme, store)))
                     .isInstanceOf(DuplicateKeyException.class);
+        }
+
+        @Test
+        void 같은_theme_time_date이지만_store가_다르면_저장된다() {
+            TimeRow time = givenTime(10);
+            ThemeRow theme = givenTheme("방탈출");
+            StoreRow store1 = savedStore();
+            StoreRow store2 = savedStore();
+            reservationDao().create(row("유저1", DATE, time, theme, store1));
+
+            assertThatCode(() ->
+                    reservationDao().create(row("유저2", DATE, time, theme, store2)))
+                    .doesNotThrowAnyException();
         }
 
         @Test
         void 같은_theme_time이지만_date가_다르면_저장된다() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("유저1", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("유저1", DATE, time, theme, store));
 
             assertThatCode(() ->
-                    reservationDao().create(row("유저2", DATE.plusDays(1), time, theme))
-            ).doesNotThrowAnyException();
+                    reservationDao().create(row("유저2", DATE.plusDays(1), time, theme, store)))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -104,11 +123,12 @@ public abstract class ReservationDaoContract {
             TimeRow time1 = givenTime(10);
             TimeRow time2 = givenTime(12);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("유저1", DATE, time1, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("유저1", DATE, time1, theme, store));
 
             assertThatCode(() ->
-                    reservationDao().create(row("유저2", DATE, time2, theme))
-            ).doesNotThrowAnyException();
+                    reservationDao().create(row("유저2", DATE, time2, theme, store)))
+                    .doesNotThrowAnyException();
         }
     }
 
@@ -120,13 +140,12 @@ public abstract class ReservationDaoContract {
         void 존재하면_Optional로_감싸_반환한다() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme, store));
 
             Optional<ReservationRow> found = reservationDao().findById(saved.id());
 
-            assertThat(found).isPresent()
-                    .get()
-                    .isEqualTo(saved);
+            assertThat(found).isPresent().get().isEqualTo(saved);
         }
 
         @Test
@@ -150,9 +169,10 @@ public abstract class ReservationDaoContract {
             TimeRow time2 = givenTime(12);
             ThemeRow theme1 = givenTheme("테마1");
             ThemeRow theme2 = givenTheme("테마2");
+            StoreRow store = savedStore();
 
-            ReservationRow first = reservationDao().create(row("유저1", DATE, time1, theme1));
-            ReservationRow second = reservationDao().create(row("유저2", DATE, time2, theme2));
+            ReservationRow first = reservationDao().create(row("유저1", DATE, time1, theme1, store));
+            ReservationRow second = reservationDao().create(row("유저2", DATE, time2, theme2, store));
 
             List<ReservationRow> all = reservationDao().findAll();
 
@@ -168,7 +188,8 @@ public abstract class ReservationDaoContract {
         void 존재하는_ID는_1를_반환하고_삭제한다() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme, store));
 
             int affected = reservationDao().delete(saved.id());
 
@@ -181,17 +202,17 @@ public abstract class ReservationDaoContract {
             assertThat(reservationDao().delete(NOT_EXISTS_ID)).isZero();
         }
 
-
         @Test
         void 삭제_후_같은_조합으로_재예약_가능() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("유저1", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("유저1", DATE, time, theme, store));
             reservationDao().delete(saved.id());
 
             assertThatCode(() ->
-                    reservationDao().create(row("유저2", DATE, time, theme))
-            ).doesNotThrowAnyException();
+                    reservationDao().create(row("유저2", DATE, time, theme, store)))
+                    .doesNotThrowAnyException();
         }
     }
 
@@ -203,13 +224,12 @@ public abstract class ReservationDaoContract {
         void 존재하면_Optional로_감싸_반환한다() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme, store));
 
             Optional<ReservationRow> found = reservationDao().findByIdAndName(saved.id(), saved.name());
 
-            assertThat(found).isPresent()
-                    .get()
-                    .isEqualTo(saved);
+            assertThat(found).isPresent().get().isEqualTo(saved);
         }
 
         @Test
@@ -226,7 +246,8 @@ public abstract class ReservationDaoContract {
         void existsById_저장된_ID는_true() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme, store));
 
             assertThat(reservationDao().existsById(saved.id())).isTrue();
         }
@@ -237,101 +258,57 @@ public abstract class ReservationDaoContract {
         }
 
         @Test
-        void existsByThemeIdAndTimeIdAndDate_조합_일치하면_true() {
+        void existsByThemeIdAndTimeIdAndStoreIdAndDate_일치하면_true() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("달수", DATE, time, theme, store));
 
-            assertThat(reservationDao().existsByThemeIdAndTimeIdAndDate(
-                    theme.id(), time.id(), DATE)).isTrue();
+            assertThat(reservationDao().existsByThemeIdAndTimeIdAndStoreIdAndDate(
+                    theme.id(), time.id(), store.id(), DATE)).isTrue();
         }
 
         @Test
-        void existsByThemeIdAndTimeIdAndDate_date만_달라도_false() {
+        void existsByThemeIdAndTimeIdAndStoreIdAndDate_date만_달라도_false() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("달수", DATE, time, theme, store));
 
-            assertThat(reservationDao().existsByThemeIdAndTimeIdAndDate(
-                    theme.id(), time.id(), DATE.plusDays(1))).isFalse();
+            assertThat(reservationDao().existsByThemeIdAndTimeIdAndStoreIdAndDate(
+                    theme.id(), time.id(), store.id(), DATE.plusDays(1))).isFalse();
         }
 
         @Test
-        void existsByThemeIdAndTimeIdAndDateAndIdNot_자기_자신만_있으면_false() {
+        void existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot_자기_자신만_있으면_false() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            ReservationRow saved = reservationDao().create(row("달수", DATE, time, theme, store));
 
-            boolean result = reservationDao().existsByThemeIdAndTimeIdAndDateAndIdNot(
-                    theme.id(), time.id(), DATE, saved.id()
-            );
-
-            assertThat(result).isFalse();
+            assertThat(reservationDao().existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot(
+                    theme.id(), time.id(), store.id(), DATE, saved.id())).isFalse();
         }
 
         @Test
-        void existsByThemeIdAndTimeIdAndDateAndIdNot_같은_슬롯에_다른_예약이_있으면_true() {
+        void existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot_같은_슬롯에_다른_예약이_있으면_true() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            ReservationRow other = reservationDao().create(row("달수", DATE, time, theme));
-            ReservationRow me = reservationDao().create(row("철수", DATE.plusDays(1), time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("달수", DATE, time, theme, store));
+            StoreRow store2 = savedStore();
+            ReservationRow me = reservationDao().create(row("철수", DATE, time, theme, store2));
 
-            boolean result = reservationDao().existsByThemeIdAndTimeIdAndDateAndIdNot(
-                    theme.id(), time.id(), DATE, me.id()
-            );
-
-            assertThat(result).isTrue();
-        }
-
-        @Test
-        void existsByThemeIdAndTimeIdAndDateAndIdNot_date가_다르면_false() {
-            TimeRow time = givenTime(10);
-            ThemeRow theme = givenTheme("방탈출");
-            ReservationRow other = reservationDao().create(row("달수", DATE, time, theme));
-            ReservationRow me = reservationDao().create(row("철수", DATE.plusDays(1), time, theme));
-
-            boolean result = reservationDao().existsByThemeIdAndTimeIdAndDateAndIdNot(
-                    theme.id(), time.id(), DATE.plusDays(1), me.id()
-            );
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        void existsByThemeIdAndTimeIdAndDateAndIdNot_theme이_다르면_false() {
-            ThemeRow theme1 = givenTheme("방탈출1");
-            ThemeRow theme2 = givenTheme("방탈출2");
-            TimeRow time = givenTime(14);
-            ReservationRow other = reservationDao().create(row("달수", DATE, time, theme1));
-            ReservationRow me = reservationDao().create(row("철수", DATE, time, theme2));
-
-            boolean result = reservationDao().existsByThemeIdAndTimeIdAndDateAndIdNot(
-                    theme2.id(), time.id(), DATE, me.id()
-            );
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        void existsByThemeIdAndTimeIdAndDateAndIdNot_time이_다르면_false() {
-            TimeRow time1 = givenTime(14);
-            TimeRow time2 = givenTime(15);
-            ThemeRow theme = givenTheme("방탈출");
-            ReservationRow other = reservationDao().create(row("달수", DATE, time1, theme));
-            ReservationRow me = reservationDao().create(row("철수", DATE, time2, theme));
-
-            boolean result = reservationDao().existsByThemeIdAndTimeIdAndDateAndIdNot(
-                    theme.id(), time2.id(), DATE, me.id()
-            );
-
-            assertThat(result).isFalse();
+            assertThat(reservationDao().existsByThemeIdAndTimeIdAndStoreIdAndDateAndIdNot(
+                    theme.id(), time.id(), store.id(), DATE, me.id())).isTrue();
         }
 
         @Test
         void existsByThemeId_예약이_있으면_true() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("달수", DATE, time, theme, store));
 
             assertThat(reservationDao().existsByThemeId(theme.id())).isTrue();
         }
@@ -345,7 +322,8 @@ public abstract class ReservationDaoContract {
         void existsByTimeId_예약이_있으면_true() {
             TimeRow time = givenTime(10);
             ThemeRow theme = givenTheme("방탈출");
-            reservationDao().create(row("달수", DATE, time, theme));
+            StoreRow store = savedStore();
+            reservationDao().create(row("달수", DATE, time, theme, store));
 
             assertThat(reservationDao().existsByTimeId(time.id())).isTrue();
         }

@@ -31,6 +31,11 @@ public class ReservationController {
         this.reservationService = reservationService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<ReservationResponseDto>> findAll(@LoginMember Member member) {
+        return ResponseEntity.ok(reservationService.findAll(member));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponseDto> findById(@PathVariable Long id) {
         return ResponseEntity.ok(reservationService.findById(id));
@@ -39,24 +44,18 @@ public class ReservationController {
     @PostMapping
     public ResponseEntity<ReservationResponseDto> create(
             @LoginMember Member member,
-            @Valid @RequestBody ReservationRequestDto reservationRequest) {
-        ReservationResponseDto created = reservationService.create(member.getName().value(), reservationRequest);
+            @Valid @RequestBody ReservationRequestDto request) {
+        ReservationResponseDto created = reservationService.create(member, request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(created.id())
                 .toUri();
-
         return ResponseEntity.created(location).body(created);
-    }
-
-    @GetMapping
-    public ResponseEntity<List<ReservationResponseDto>> findMine(@LoginMember Member member) {
-        return ResponseEntity.ok(reservationService.findByName(member.getName().value()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id, @LoginMember Member member) {
-        reservationService.delete(id, member.getName().value());
+        reservationService.delete(id, member);
         return ResponseEntity.noContent().build();
     }
 

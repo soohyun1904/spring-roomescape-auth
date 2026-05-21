@@ -1,6 +1,5 @@
 package roomescape.domain;
 
-import roomescape.domain.exception.DomainException;
 import roomescape.domain.exception.DomainReason;
 import roomescape.domain.exception.DomainRuleViolationException;
 import roomescape.domain.vo.Name;
@@ -14,27 +13,29 @@ public class Reservation {
     private final LocalDate date;
     private final Time time;
     private final Theme theme;
+    private final Store store;
 
-    private Reservation(Long id, Name name, LocalDate date, Time time, Theme theme) {
+    private Reservation(Long id, Name name, LocalDate date, Time time, Theme theme, Store store) {
         this.id = id;
         this.name = name;
         this.date = date;
         this.time = time;
         this.theme = theme;
+        this.store = store;
     }
 
-    public static Reservation create(Name name, LocalDate date, Time time, Theme theme, LocalDateTime now) {
-        Reservation reservation = new Reservation(null, name, date, time, theme);
+    public static Reservation create(Name name, LocalDate date, Time time, Theme theme, Store store, LocalDateTime now) {
+        Reservation reservation = new Reservation(null, name, date, time, theme, store);
         reservation.validate(now);
         return reservation;
     }
 
-    public static Reservation restore(Long id, Name name, LocalDate date, Time time, Theme theme) {
-        return new Reservation(id, name, date, time, theme);
+    public static Reservation restore(Long id, Name name, LocalDate date, Time time, Theme theme, Store store) {
+        return new Reservation(id, name, date, time, theme, store);
     }
 
-    public Reservation update(Name name, LocalDate date, Time time, Theme theme, LocalDateTime now) {
-        Reservation updated = new Reservation(this.id, name, date, time, theme);
+    public Reservation update(Name name, LocalDate date, Time time, Theme theme, Store store, LocalDateTime now) {
+        Reservation updated = new Reservation(this.id, name, date, time, theme, store);
         updated.validate(now);
         return updated;
     }
@@ -58,23 +59,10 @@ public class Reservation {
         return LocalDateTime.of(this.date, this.time.getStartAt()).isBefore(now);
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Name getName() {
-        return name;
-    }
-
-    public LocalDate getDate() {
-        return date;
-    }
-
-    public Time getTime() {
-        return time;
-    }
-
-    public Theme getTheme() {
-        return theme;
-    }
+    public Long getId() { return id; }
+    public Name getName() { return name; }
+    public LocalDate getDate() { return date; }
+    public Time getTime() { return time; }
+    public Theme getTheme() { return theme; }
+    public Store getStore() { return store; }
 }

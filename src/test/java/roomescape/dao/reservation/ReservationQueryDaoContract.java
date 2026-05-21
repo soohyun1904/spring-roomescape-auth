@@ -6,10 +6,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import roomescape.dao.ReservationDao;
 import roomescape.dao.ReservationQueryDao;
+import roomescape.dao.StoreDao;
 import roomescape.dao.ThemeDao;
 import roomescape.dao.TimeDao;
 import roomescape.dao.row.AvailableTimeRow;
 import roomescape.dao.row.ReservationRow;
+import roomescape.dao.row.StoreRow;
 import roomescape.dao.row.ThemeRow;
 import roomescape.dao.row.TimeRow;
 
@@ -32,6 +34,8 @@ public abstract class ReservationQueryDaoContract {
 
     void clear() {
         clearReservation();
+        clearStore();
+        clearMember();
         clearTheme();
         clearTime();
     }
@@ -42,6 +46,10 @@ public abstract class ReservationQueryDaoContract {
 
     abstract void clearReservation();
 
+    abstract void clearStore();
+
+    abstract void clearMember();
+
     abstract ReservationQueryDao queryDao();
 
     abstract TimeDao timeDao();
@@ -49,6 +57,10 @@ public abstract class ReservationQueryDaoContract {
     abstract ThemeDao themeDao();
 
     abstract ReservationDao reservationDao();
+
+    abstract StoreDao storeDao();
+
+    abstract StoreRow savedStore();
 
     private TimeRow givenTime(int hour) {
         return timeDao().create(new TimeRow(LocalTime.of(hour, 0)));
@@ -59,7 +71,7 @@ public abstract class ReservationQueryDaoContract {
     }
 
     private ReservationRow givenReservation(String name, LocalDate date, TimeRow time, ThemeRow theme) {
-        return reservationDao().create(new ReservationRow(name, date, time, theme));
+        return reservationDao().create(new ReservationRow(name, date, time, theme, savedStore()));
     }
 
 

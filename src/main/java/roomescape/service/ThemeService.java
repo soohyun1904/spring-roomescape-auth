@@ -9,6 +9,7 @@ import roomescape.dao.ReservationQueryDao;
 import roomescape.dao.ThemeDao;
 import roomescape.dao.row.AvailableTimeRow;
 import roomescape.dao.row.ThemeRow;
+import roomescape.domain.Member;
 import roomescape.domain.Theme;
 import roomescape.domain.vo.Description;
 import roomescape.domain.vo.Name;
@@ -45,7 +46,8 @@ public class ThemeService {
     }
 
     @Transactional
-    public ThemeResponseDto create(ThemeRequestDto themeRequest) {
+    public ThemeResponseDto create(Member member, ThemeRequestDto themeRequest) {
+        member.requireAdmin();
         Name name = new Name(themeRequest.name());
 
         if (themeDao.existsByName(name.value())) {
@@ -62,7 +64,8 @@ public class ThemeService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Member member, Long id) {
+        member.requireAdmin();
         if (!themeDao.existsById(id)) {
             throw new RestApiException(ThemeErrorCode.NOT_FOUND);
         }
@@ -74,8 +77,8 @@ public class ThemeService {
         themeDao.delete(id);
     }
 
-    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, LocalDate localDate) {
-        return reservationQueryDao.findAvailableTimesById(themeId, localDate);
+    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, Long storeId, LocalDate localDate) {
+        return reservationQueryDao.findAvailableTimesById(themeId, storeId, localDate);
     }
 
     public List<ThemeResponseDto> findPopulars(int limit, int days, LocalDate date) {

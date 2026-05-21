@@ -568,7 +568,7 @@
                 </div>
                 <div class="rsv-actions">
                     <button class="btn-g"
-                        onclick="openChange(${r.id}, ${r.themeResponseDto?.id}, '${esc(r.themeResponseDto?.name)}', '${r.date}', '${timeStr}')">
+                        onclick="openChange(${r.id}, ${r.themeResponseDto?.id}, ${r.storeDto?.id}, '${esc(r.themeResponseDto?.name)}', '${r.date}', '${timeStr}')">
                         날짜·시간 변경
                     </button>
                     <button class="btn-danger"
@@ -586,8 +586,8 @@
     }
 
     /* ── 변경 ── */
-    function openChange(id, themeId, themeName, date, timeStr) {
-        changeTarget = {id, themeId};
+    function openChange(id, themeId, storeId, themeName, date, timeStr) {
+        changeTarget = {id, themeId, storeId};
         selTimeId = null;
         document.getElementById('ch-theme').textContent = themeName;
         document.getElementById('ch-info').textContent = `현재: ${date}  ·  ${timeStr}`;
@@ -613,7 +613,7 @@
         const grid = document.getElementById('ch-time-grid');
         grid.innerHTML = '<p class="msg">불러오는 중...</p>';
         try {
-            const r = await fetch(`/themes/${changeTarget.themeId}/times?localDate=${date}`);
+            const r = await fetch(`/themes/${changeTarget.themeId}/times?storeId=${changeTarget.storeId}&localDate=${date}`);
             if (!r.ok) throw new Error();
             const times = await r.json();
             grid.innerHTML = '';

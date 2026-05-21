@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import roomescape.dao.MemberDao;
 import roomescape.dao.row.MemberRow;
+import roomescape.domain.Member;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +30,7 @@ public abstract class MemberDaoContract {
     abstract void clear();
 
     private MemberRow memberRow(String name, String password) {
-        return new MemberRow(name, password);
+        return MemberRow.from(Member.create(name, password));
     }
 
     @Nested

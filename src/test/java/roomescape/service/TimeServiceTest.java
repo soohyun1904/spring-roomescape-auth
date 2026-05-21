@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import roomescape.common.exception.RestApiException;
 import roomescape.dao.ReservationDao;
 import roomescape.dao.TimeDao;
+import roomescape.dao.row.MemberRow;
 import roomescape.dao.row.ReservationRow;
+import roomescape.dao.row.StoreRow;
 import roomescape.dao.row.ThemeRow;
 import roomescape.dao.row.TimeRow;
 import roomescape.dto.request.TimeRequestDto;
@@ -48,11 +50,13 @@ class TimeServiceTest {
     }
 
     private void givenReservationAt(TimeResponseDto time) {
+        StoreRow store = new StoreRow(1L, "테스트점", new MemberRow(1L, "manager", "Manager1234!", "manager"));
         reservationDao.create(new ReservationRow(
                 "달수",
                 FIXED_DATE,
                 new TimeRow(time.id(), time.startAt()),
-                new ThemeRow("테마1", "https://test.com", "테스트용 설명입니다")));
+                new ThemeRow("테마1", "https://test.com", "테스트용 설명입니다"),
+                store));
     }
 
 

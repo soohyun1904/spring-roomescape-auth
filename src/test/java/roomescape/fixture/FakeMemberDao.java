@@ -35,7 +35,7 @@ public class FakeMemberDao implements MemberDao {
             throw new DuplicateKeyException("uk_member_name");
         }
         Long id = generateMemberId();
-        MemberRow saved = new MemberRow(id, memberRow.name(), memberRow.password());
+        MemberRow saved = new MemberRow(id, memberRow.name(), memberRow.password(), memberRow.role());
         members.put(id, saved);
         return saved;
     }
@@ -49,6 +49,16 @@ public class FakeMemberDao implements MemberDao {
     @Override
     public boolean existsById(Long id) {
         return members.containsKey(id);
+    }
+
+    @Override
+    public int updateRole(Long id, String role) {
+        MemberRow existing = members.get(id);
+        if (existing == null) {
+            return 0;
+        }
+        members.put(id, new MemberRow(existing.id(), existing.name(), existing.password(), role));
+        return 1;
     }
 
     @Override
