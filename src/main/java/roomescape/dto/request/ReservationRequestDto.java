@@ -8,6 +8,7 @@ import java.time.LocalDate;
 public record ReservationRequestDto(
         @NotNull LocalDate date,
         @NotNull @Positive Long timeId,
-        @NotNull @Positive Long themeId
+        @NotNull @Positive Long themeId,
+        @NotNull @Positive Long storeId
 ) {
 }

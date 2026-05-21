@@ -22,6 +22,8 @@ class ReservationTest {
     private final Description description = new Description("설명을 테스트 해야 하는 테스트 설명");
     private final Theme theme = new Theme(1L, new Name("테마입니다"), url, description);
     private final Time time = new Time(1L, LocalTime.of(14, 0));
+    private final Store store = Store.restore(1L, "강남점",
+            Member.restore(1L, "manager", "Manager1234!", "manager"));
     private final LocalDateTime fixedNow = LocalDateTime.of(2026, 5, 10, 12, 0);
 
 
@@ -33,7 +35,7 @@ class ReservationTest {
             LocalDate past = LocalDate.of(2026, 5, 9);
 
             assertThatThrownBy(() ->
-                    Reservation.create(name, past, time, theme, fixedNow))
+                    Reservation.create(name, past, time, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
@@ -42,7 +44,7 @@ class ReservationTest {
             LocalDate exact14 = LocalDate.of(2026, 5, 24);
 
             assertThatNoException().isThrownBy(() ->
-                    Reservation.create(name, exact14, time, theme, fixedNow));
+                    Reservation.create(name, exact14, time, theme, store, fixedNow));
         }
 
         @Test
@@ -50,20 +52,20 @@ class ReservationTest {
             LocalDate day15 = LocalDate.of(2026, 5, 25);
 
             assertThatThrownBy(() ->
-                    Reservation.create(name, day15, time, theme, fixedNow))
+                    Reservation.create(name, day15, time, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
         @Test
         void 오늘_이미_지난_시각은_불가() {
             LocalDate tomorrow = LocalDate.of(2026, 5, 11);
-            Reservation created = Reservation.create(name, tomorrow, time, theme, fixedNow);
+            Reservation created = Reservation.create(name, tomorrow, time, theme, store, fixedNow);
 
             LocalDate today = LocalDate.of(2026, 5, 10);
             Time pastTime = new Time(1L, LocalTime.of(11, 0));
 
             assertThatThrownBy(() ->
-                    created.update(null, today, pastTime, theme, fixedNow))
+                    created.update(null, today, pastTime, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
@@ -73,7 +75,7 @@ class ReservationTest {
             Time eveningTime = new Time(1L, LocalTime.of(20, 0));
 
             assertThatNoException().isThrownBy(() ->
-                    Reservation.create(name, today, eveningTime, theme, fixedNow));
+                    Reservation.create(name, today, eveningTime, theme, store, fixedNow));
         }
     }
 
@@ -84,47 +86,46 @@ class ReservationTest {
         @Test
         void 과거_날짜는_예약_불가() {
             LocalDate tomorrow = LocalDate.of(2026, 5, 11);
-            Reservation created = Reservation.create(name, tomorrow, time, theme, fixedNow);
+            Reservation created = Reservation.create(name, tomorrow, time, theme, store, fixedNow);
 
             Name newName = new Name("뉴브라운");
             LocalDate dayAfterTomorrow = LocalDate.of(2026, 5, 9);
-            assertThatThrownBy(() -> created.update(newName, dayAfterTomorrow, time, theme, fixedNow))
+            assertThatThrownBy(() -> created.update(newName, dayAfterTomorrow, time, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
         @Test
         void 정확히_14일_뒤는_가능() {
             LocalDate tomorrow = LocalDate.of(2026, 5, 11);
-            Reservation created = Reservation.create(name, tomorrow, time, theme, fixedNow);
+            Reservation created = Reservation.create(name, tomorrow, time, theme, store, fixedNow);
 
             Name newName = new Name("뉴브라운");
             LocalDate exact14 = LocalDate.of(2026, 5, 24);
 
             assertThatNoException().isThrownBy(() ->
-                    created.update(newName, exact14, time, theme, fixedNow));
+                    created.update(newName, exact14, time, theme, store, fixedNow));
         }
 
         @Test
         void _15일_뒤는_불가() {
             LocalDate tomorrow = LocalDate.of(2026, 5, 11);
-            Reservation created = Reservation.create(name, tomorrow, time, theme, fixedNow);
+            Reservation created = Reservation.create(name, tomorrow, time, theme, store, fixedNow);
 
             Name newName = new Name("뉴브라운");
             LocalDate day15 = LocalDate.of(2026, 5, 25);
 
             assertThatThrownBy(() ->
-                    created.update(name, day15, time, theme, fixedNow))
+                    created.update(name, day15, time, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
         @Test
         void 오늘_이미_지난_시각은_불가() {
-            LocalDate yesterday = LocalDate.of(2026, 5, 10);
             LocalDate today = LocalDate.of(2026, 5, 10);
             Time noonTime = new Time(1L, LocalTime.of(11, 0));
 
             assertThatThrownBy(() ->
-                    Reservation.create(name, today, noonTime, theme, fixedNow))
+                    Reservation.create(name, today, noonTime, theme, store, fixedNow))
                     .isInstanceOf(DomainRuleViolationException.class);
         }
 
@@ -134,17 +135,17 @@ class ReservationTest {
             Time eveningTime = new Time(1L, LocalTime.of(20, 0));
 
             assertThatNoException().isThrownBy(() ->
-                    Reservation.create(name, today, eveningTime, theme, fixedNow));
+                    Reservation.create(name, today, eveningTime, theme, store, fixedNow));
         }
 
         @Test
-        void 예약_날짜_둘_다_변경이_가능히다() {
+        void 예약_날짜_둘_다_변경이_가능하다() {
             LocalDate tomorrow = LocalDate.of(2026, 5, 11);
-            Reservation created = Reservation.create(name, tomorrow, time, theme, fixedNow);
+            Reservation created = Reservation.create(name, tomorrow, time, theme, store, fixedNow);
 
             Name newName = new Name("뉴브라운");
             LocalDate dayAfterTomorrow = LocalDate.of(2026, 5, 12);
-            Reservation updated = created.update(newName, dayAfterTomorrow, time, theme, fixedNow);
+            Reservation updated = created.update(newName, dayAfterTomorrow, time, theme, store, fixedNow);
 
             assertThat(updated.getName()).isEqualTo(newName);
             assertThat(updated.getDate()).isEqualTo(dayAfterTomorrow);

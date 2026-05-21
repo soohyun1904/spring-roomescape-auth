@@ -10,15 +10,17 @@ public record ReservationResponseDto(
         String name,
         LocalDate date,
         ThemeResponseDto themeResponseDto,
-        TimeResponseDto timeDto
+        TimeResponseDto timeDto,
+        StoreResponseDto storeDto
 ) {
-    public static ReservationResponseDto from(ReservationRow reservationRow) {
+    public static ReservationResponseDto from(ReservationRow row) {
         return new ReservationResponseDto(
-                reservationRow.id(),
-                reservationRow.name(),
-                reservationRow.date(),
-                ThemeResponseDto.from(reservationRow.themeRow()),
-                TimeResponseDto.from(reservationRow.timeRow())
+                row.id(),
+                row.name(),
+                row.date(),
+                ThemeResponseDto.from(row.themeRow()),
+                TimeResponseDto.from(row.timeRow()),
+                StoreResponseDto.from(row.storeRow())
         );
     }
 
@@ -28,7 +30,8 @@ public record ReservationResponseDto(
                 reservation.getName().value(),
                 reservation.getDate(),
                 ThemeResponseDto.from(reservation.getTheme()),
-                TimeResponseDto.from(reservation.getTime())
+                TimeResponseDto.from(reservation.getTime()),
+                StoreResponseDto.from(reservation.getStore())
         );
     }
 }

@@ -12,9 +12,10 @@ public record AdminReservationRequestDto(
         String name,
         @NotNull LocalDate date,
         @NotNull @Positive Long timeId,
-        @NotNull @Positive Long themeId
+        @NotNull @Positive Long themeId,
+        @NotNull @Positive Long storeId
 ) {
     public ReservationRequestDto toReservationRequestDto() {
-        return new ReservationRequestDto(date, timeId, themeId);
+        return new ReservationRequestDto(date, timeId, themeId, storeId);
     }
 }

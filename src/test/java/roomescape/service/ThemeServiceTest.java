@@ -8,7 +8,9 @@ import roomescape.common.exception.RestApiException;
 import roomescape.dao.ReservationDao;
 import roomescape.dao.ReservationQueryDao;
 import roomescape.dao.ThemeDao;
+import roomescape.dao.row.MemberRow;
 import roomescape.dao.row.ReservationRow;
+import roomescape.dao.row.StoreRow;
 import roomescape.dao.row.ThemeRow;
 import roomescape.dao.row.TimeRow;
 import roomescape.dto.request.ThemeRequestDto;
@@ -53,11 +55,13 @@ public class ThemeServiceTest {
     }
 
     private void givenReservationOn(ThemeResponseDto theme, int hour) {
+        StoreRow store = new StoreRow(1L, "테스트점", new MemberRow(1L, "manager", "Manager1234!", "manager"));
         reservationDao.create(new ReservationRow(
                 "달수",
                 FIXED_DATE,
                 new TimeRow(LocalTime.of(hour, 0)),
-                new ThemeRow(theme.id(), theme.name(), theme.thumbnailUrl(), theme.description())));
+                new ThemeRow(theme.id(), theme.name(), theme.thumbnailUrl(), theme.description()),
+                store));
     }
 
 
