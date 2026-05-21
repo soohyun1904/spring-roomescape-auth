@@ -20,6 +20,14 @@ public enum Role {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 역할입니다: " + role));
     }
 
+    public boolean isAdmin() {
+        return this == Role.ADMIN;
+    }
+
+    public boolean isManager() {
+        return this == Role.MANAGER;
+    }
+
     public String getName() {
         return name;
     }

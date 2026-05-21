@@ -2,10 +2,9 @@ package roomescape.common.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.web.servlet.HandlerInterceptor;
 import roomescape.common.auth.JwtProvider;
 
-public class LoginCheckInterceptor implements HandlerInterceptor {
+public class LoginCheckInterceptor extends AuthInterceptor {
 
     private final JwtProvider jwtProvider;
 
@@ -26,13 +25,5 @@ public class LoginCheckInterceptor implements HandlerInterceptor {
         }
 
         return true;
-    }
-
-    private String extractToken(HttpServletRequest request) {
-        String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            return header.substring(7);
-        }
-        return null;
     }
 }

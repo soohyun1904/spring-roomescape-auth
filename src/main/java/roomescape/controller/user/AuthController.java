@@ -33,7 +33,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody AuthRequestDto authRequest) {
         Member member = authService.login(authRequest.name(), authRequest.password());
-        String token = jwtProvider.generateToken(member.getId());
+        String token = jwtProvider.generateToken(member.getId(), member.getRole().getName());
         return ResponseEntity.ok(new TokenResponse(token));
     }
 
