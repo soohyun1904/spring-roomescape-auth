@@ -5,9 +5,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import roomescape.common.auth.JwtProvider;
-import roomescape.common.interceptor.AdminCheckInterceptor;
 import roomescape.common.interceptor.LoginCheckInterceptor;
-import roomescape.common.interceptor.ManagerCheckInterceptor;
 import roomescape.common.resolver.LoginMemberArgumentResolver;
 import roomescape.dao.MemberDao;
 
@@ -27,14 +25,7 @@ public class AuthenticationPrincipalConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new LoginCheckInterceptor(jwtProvider))
-                .addPathPatterns("/reservations/**", "/admin/**");
-
-        registry.addInterceptor(new ManagerCheckInterceptor(jwtProvider))
-                .addPathPatterns("/admin/**")
-                .excludePathPatterns("/admin/members/**");
-
-        registry.addInterceptor(new AdminCheckInterceptor(jwtProvider))
-                .addPathPatterns("/admin/members/**");
+                .addPathPatterns("/reservations/**", "/members/**");
     }
 
     @Override

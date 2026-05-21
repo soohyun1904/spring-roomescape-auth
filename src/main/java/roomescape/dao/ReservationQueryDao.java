@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface ReservationQueryDao {
-    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, LocalDate localDate);
+    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, Long storeId, LocalDate localDate);
 
     public List<ThemeRow> findPopulars(int limit, int days, LocalDate date);
 }

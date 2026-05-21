@@ -36,7 +36,7 @@ public class ReservationQueryJdbcDao implements ReservationQueryDao {
     }
 
     @Override
-    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, LocalDate localDate) {
+    public List<AvailableTimeRow> findAvailableTimesById(Long themeId, Long storeId, LocalDate localDate) {
         String sql = """
                 SELECT
                     t.id as time_id,
@@ -45,6 +45,7 @@ public class ReservationQueryJdbcDao implements ReservationQueryDao {
                          SELECT 1 FROM reservations r
                          WHERE r.time_id = t.id
                          AND r.theme_id = :theme_id
+                         AND r.store_id = :store_id
                          AND r.date = :date
                      ) as already_booked
                  FROM times t
@@ -53,6 +54,7 @@ public class ReservationQueryJdbcDao implements ReservationQueryDao {
 
         SqlParameterSource params = new MapSqlParameterSource()
                 .addValue("theme_id", themeId)
+                .addValue("store_id", storeId)
                 .addValue("date", localDate);
 
         return jdbcTemplate.query(sql, params, AVAILABLE_TIME_MAPPER);

@@ -3,11 +3,12 @@ package roomescape.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import roomescape.common.exception.code.TimeErrorCode;
 import roomescape.common.exception.RestApiException;
+import roomescape.common.exception.code.TimeErrorCode;
 import roomescape.dao.ReservationDao;
 import roomescape.dao.TimeDao;
 import roomescape.dao.row.TimeRow;
+import roomescape.domain.Member;
 import roomescape.domain.Time;
 import roomescape.dto.request.TimeRequestDto;
 import roomescape.dto.response.TimeResponseDto;
@@ -38,7 +39,8 @@ public class TimeService {
     }
 
     @Transactional
-    public TimeResponseDto create(TimeRequestDto timeRequest) {
+    public TimeResponseDto create(Member member, TimeRequestDto timeRequest) {
+        member.requireAdmin();
         Time time = Time.create(timeRequest.startAt());
 
         if (timeDao.existsByStartAt(time.getStartAt())) {
@@ -49,7 +51,8 @@ public class TimeService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Member member, Long id) {
+        member.requireAdmin();
         if (!timeDao.existsById(id)) {
             throw new RestApiException(TimeErrorCode.NOT_FOUND);
         }

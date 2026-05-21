@@ -14,7 +14,9 @@ public enum DomainReason {
     RESERVATION_PAST_DATE("이미 지난 시각으로는 예약할 수 없습니다."),
     RESERVATION_OVER_MAX_PERIOD("최대 14일 이내만 가능합니다."),
 
-    TIME_OUT_OF_BUSINESS_HOURS("영업 시간은 10~22시입니다.");
+    TIME_OUT_OF_BUSINESS_HOURS("영업 시간은 10~22시입니다."),
+
+    ACCESS_DENIED("접근 권한이 없습니다.");
 
     private final String message;
 

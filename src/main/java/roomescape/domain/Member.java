@@ -1,5 +1,6 @@
 package roomescape.domain;
 
+import roomescape.domain.exception.ForbiddenException;
 import roomescape.domain.vo.Name;
 import roomescape.domain.vo.Password;
 import roomescape.domain.vo.Role;
@@ -40,5 +41,11 @@ public class Member {
 
     public Role getRole() {
         return role;
+    }
+
+    public void requireAdmin() {
+        if (!role.isAdmin()) {
+            throw new ForbiddenException();
+        }
     }
 }

@@ -8,6 +8,7 @@ import roomescape.dao.MemberDao;
 import roomescape.dao.StoreDao;
 import roomescape.dao.row.MemberRow;
 import roomescape.dao.row.StoreRow;
+import roomescape.domain.Member;
 import roomescape.domain.Store;
 import roomescape.dto.request.StoreRequestDto;
 import roomescape.dto.response.StoreResponseDto;
@@ -39,7 +40,8 @@ public class StoreService {
     }
 
     @Transactional
-    public StoreResponseDto create(StoreRequestDto request) {
+    public StoreResponseDto create(Member member, StoreRequestDto request) {
+        member.requireAdmin();
         MemberRow managerRow = memberDao.findById(request.managerId())
                 .orElseThrow(() -> new RestApiException(StoreErrorCode.MANAGER_NOT_FOUND));
         Store store = Store.create(request.name(), managerRow.toDomain());
@@ -48,7 +50,8 @@ public class StoreService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Member member, Long id) {
+        member.requireAdmin();
         if (!storeDao.existsById(id)) {
             throw new RestApiException(StoreErrorCode.NOT_FOUND);
         }

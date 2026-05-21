@@ -9,6 +9,9 @@ import roomescape.dao.row.MemberRow;
 import roomescape.domain.Member;
 import roomescape.domain.vo.Role;
 import roomescape.dto.request.MemberRoleUpdateDto;
+import roomescape.dto.response.MemberResponseDto;
+
+import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -17,6 +20,13 @@ public class AuthService {
 
     public AuthService(MemberDao memberDao) {
         this.memberDao = memberDao;
+    }
+
+    public List<MemberResponseDto> findAll(Member admin) {
+        admin.requireAdmin();
+        return memberDao.findAll().stream()
+                .map(MemberResponseDto::from)
+                .toList();
     }
 
     public void register(String name, String password) {
